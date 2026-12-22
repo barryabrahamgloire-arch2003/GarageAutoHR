@@ -43,6 +43,7 @@ export interface ClientReview {
   scores: number[];
   comment: string;
   createdAt: string;
+  published: boolean;
 }
 
 export interface Platform {

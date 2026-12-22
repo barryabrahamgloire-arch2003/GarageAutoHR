@@ -1515,29 +1515,8 @@ body{background:#0D141C;color:#F1E8D5}
             <button id="nextReview" aria-label="Témoignage suivant"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>
           </div>
         </div>
-        <div class="slider" id="reviewSlider">
-          <article class="review"><div class="review__stars" aria-label="5 étoiles">★★★★★</div><span class="review__quote">“</span>
-            <p class="review__text">Un voyant s'est allumé la veille d'un départ. Diagnostic le matin même, réparation dans la journée, devis respecté. Un professionnalisme rare.</p>
-            <div class="review__who"><span class="review__avatar">KB</span><span><strong>Karim B.</strong><small>Particulier — Peugeot 3008</small></span></div>
-          </article>
-          <article class="review"><div class="review__stars" aria-label="5 étoiles">★★★★★</div><span class="review__quote">“</span>
-            <p class="review__text">Ils entretiennent nos cinq véhicules de société depuis deux ans. Rapports clairs, voitures toujours disponibles, aucune mauvaise surprise.</p>
-            <div class="review__who"><span class="review__avatar">TD</span><span><strong>Thomas D.</strong><small>Gestionnaire de flotte</small></span></div>
-          </article>
-          <article class="review"><div class="review__stars" aria-label="5 étoiles">★★★★★</div><span class="review__quote">“</span>
-            <p class="review__text">Notre engin était bloqué sur le chantier un vendredi soir. Équipe intervenue le samedi à l'aube. Ce niveau de réactivité, on n'avait jamais eu ailleurs.</p>
-            <div class="review__who"><span class="review__avatar">MS</span><span><strong>Mohamed S.</strong><small>Entreprise BTP</small></span></div>
-          </article>
-          <article class="review"><div class="review__stars" aria-label="5 étoiles">★★★★★</div><span class="review__quote">“</span>
-            <p class="review__text">Tôlerie complète après un accident : résultat impeccable, teinte parfaite, délai tenu. Et la tapisserie refaite comme neuve.</p>
-            <div class="review__who"><span class="review__avatar">NK</span><span><strong>Nadia K.</strong><small>Particulier — Volkswagen Golf</small></span></div>
-          </article>
-          <article class="review"><div class="review__stars" aria-label="5 étoiles">★★★★★</div><span class="review__quote">“</span>
-            <p class="review__text">Cela fait des années que toute la société confie ses véhicules ici. Diagnostic honnête, produits certifiés, factures claires.</p>
-            <div class="review__who"><span class="review__avatar">JP</span><span><strong>Jean-Paul M.</strong><small>Transport &amp; logistique</small></span></div>
-          </article>
-        </div>
-        <p class="slider-note" style="font-size:.8rem;color:var(--cream-40);margin-top:8px">✦ Retours clients — collectés sur notre page Facebook et Google.</p>
+        <div class="slider" id="reviewSlider"></div>
+        <p class="slider-note" id="reviewEmpty" style="font-size:.8rem;color:var(--cream-40);margin-top:8px">Les témoignages choisis apparaîtront ici.</p>
       </div>
     </section>
 
@@ -1935,9 +1914,26 @@ body{background:#0D141C;color:#F1E8D5}
   /* ---------- Slider témoignages ---------- */
   const slider = $('#reviewSlider');
   const slide = dir=>{
-    if(!slider || !slider.offsetWidth) return;
+    if(!slider || !slider.firstElementChild || !slider.offsetWidth) return;
     slider.scrollBy({left: dir * (slider.firstElementChild.offsetWidth + 20), behavior:'smooth'});
   };
+  const reviewApi = (location.hostname === "127.0.0.1" || location.hostname === "localhost")
+    ? "http://127.0.0.1:3847"
+    : "https://garage-auto-hr.vercel.app";
+  fetch(reviewApi + "/api/avis/public").then(r => r.json()).then(body => {
+    const items = body.temoignages || [];
+    const empty = document.getElementById("reviewEmpty");
+    if (!items.length) return;
+    if (empty) empty.hidden = true;
+    slider.innerHTML = items.map(item => {
+      const name = item.name || "Client";
+      const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join("").toUpperCase() || "C";
+      const stars = Math.max(1, Math.min(5, Math.round(item.score || 5)));
+      const text = String(item.comment || "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[ch]));
+      const safeName = name.replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[ch]));
+      return `<article class="review"><div class="review__stars" aria-label="${stars} étoiles">${"★".repeat(stars)}</div><span class="review__quote">“</span><p class="review__text">${text}</p><div class="review__who"><span class="review__avatar">${initials}</span><span><strong>${safeName}</strong><small>Avis client</small></span></div></article>`;
+    }).join("");
+  }).catch(() => {});
   $('#prevReview').addEventListener('click', ()=> slide(-1));
   $('#nextReview').addEventListener('click', ()=> slide(1));
 

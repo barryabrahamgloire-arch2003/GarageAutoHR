@@ -38,7 +38,7 @@ export async function POST(request: Request) {
     return Response.json({ ok: true }, { headers });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Envoi impossible.";
-    const status = /Indiquez|Notez|Écrivez|illisible/.test(message) ? 400 : 500;
+    const status = /Indiquez|Notez|témoignage|illisible/.test(message) ? 400 : 500;
     return Response.json({ error: message }, { status, headers });
   }
 }
