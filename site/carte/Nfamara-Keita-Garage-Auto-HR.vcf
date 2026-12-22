@@ -1,0 +1,15 @@
+BEGIN:VCARD
+VERSION:3.0
+N;CHARSET=UTF-8:KEITA;N'famara;;;
+FN;CHARSET=UTF-8:N'famara KEITA
+ORG;CHARSET=UTF-8:Garage Auto HR
+TITLE;CHARSET=UTF-8:Directeur Général
+TEL;TYPE=CELL,VOICE:+224614018821
+TEL;TYPE=CELL,VOICE:+224611171176
+TEL;TYPE=CELL,VOICE:+224610733970
+EMAIL;TYPE=INTERNET,WORK:contact@garageautohrco.com
+EMAIL;TYPE=INTERNET,HOME:nfamk1@gmail.com
+URL:https://www.garageautohrco.com
+ADR;CHARSET=UTF-8;TYPE=WORK:;;Kipé\, à côté de Métal Guinée;Conakry;;Guinée
+NOTE;CHARSET=UTF-8:Expertise, Qualité, Sûreté, Confort — Diagnostic, Entretien, Maintenance, Réparation
+END:VCARD
