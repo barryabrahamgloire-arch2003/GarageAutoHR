@@ -17,6 +17,13 @@ describe("avis clients", () => {
     assert.throws(() => parseReview({ name: "Awa", scores: [5, 4], comment: "Trop court mais long" }), /Notez/);
   });
 
+  it("accepte un avis sans nom et sans témoignage", () => {
+    const review = parseReview({ name: "", scores: [5, 4, 3, 2], comment: "" });
+    assert.equal(review.name, "");
+    assert.equal(review.comment, "");
+    assert.equal(review.published, false);
+  });
+
   it("reconnaît le code de lecture", () => {
     assert.equal(codeMatches("kosmossolutions27"), true);
     assert.equal(codeMatches("autre"), false);

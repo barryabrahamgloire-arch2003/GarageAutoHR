@@ -12,19 +12,30 @@
     :root { --ink:#0D141C; --red:#A03B2E; --cream:#F1E8D5; --card:#FBFAF8; }
     * { box-sizing: border-box; }
     body { margin: 0; min-height: 100dvh; background: var(--ink); color: var(--cream); font-family: Archivo, system-ui, sans-serif; }
-    main { width: min(860px, calc(100% - 32px)); margin: 48px auto 72px; }
+    main { width: min(920px, calc(100% - 32px)); margin: 36px auto 72px; }
     .brand img { width: 72px; height: 72px; object-fit: contain; background: #fff; border-radius: 18px; padding: 6px; }
     h1 { font-family: Anton, Impact, sans-serif; font-weight: 400; text-transform: uppercase; font-size: clamp(2rem, 6vw, 3.2rem); line-height: .95; margin: 18px 0 12px; }
-    form, article { background: var(--card); color: var(--ink); border-radius: 22px; padding: 18px; }
+    form, article, .dash { background: var(--card); color: var(--ink); border-radius: 22px; padding: 18px; }
     form { display: flex; gap: 10px; margin: 18px 0 22px; }
-    input { flex: 1; border: 1px solid #e4ddd4; border-radius: 12px; padding: 12px 14px; font: inherit; }
+    input[type=password] { flex: 1; border: 1px solid #e4ddd4; border-radius: 12px; padding: 12px 14px; font: inherit; }
     button { border: 0; border-radius: 999px; background: var(--red); color: white; font: inherit; font-weight: 700; padding: 12px 18px; cursor: pointer; }
     .note { color: #e7b2ad; min-height: 1.2em; }
+    .count { margin: 0 0 14px; font-size: 1.15rem; }
+    .count strong { font-family: Anton, Impact, sans-serif; font-size: 2.4rem; font-weight: 400; display: block; line-height: 1; }
+    .charts { display: grid; gap: 16px; }
+    .chart h2 { margin: 0 0 4px; font-size: 1rem; }
+    .avg { margin: 0 0 8px; color: #5c564f; font-size: .92rem; }
+    .bar { display: grid; grid-template-columns: 1.2rem 1fr 2rem; gap: 8px; align-items: center; margin: 4px 0; font-size: .88rem; }
+    .bar i { display: block; height: 10px; border-radius: 99px; background: #eadfd4; overflow: hidden; }
+    .bar b { display: block; height: 100%; background: var(--red); }
     article { margin: 12px 0; }
     article h2 { margin: 0 0 6px; font-size: 1.15rem; }
     .scores { display: grid; gap: 4px; margin: 10px 0; color: #5c564f; font-size: .95rem; }
     .when { color: #8a8178; font-size: .82rem; }
+    .pick { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-weight: 600; }
+    .pick input { width: 18px; height: 18px; accent-color: var(--red); }
     @media (max-width: 640px) { form { flex-direction: column; } }
+    @media (min-width: 760px) { .charts { grid-template-columns: 1fr 1fr; } }
   </style>
 </head>
 <body>
@@ -36,6 +47,7 @@
       <button type="submit">Voir</button>
     </form>
     <p class="note" id="note"></p>
+    <div id="dash"></div>
     <div id="list"></div>
   </main>
   <script>
@@ -45,16 +57,28 @@
       "Le respect des délais annoncés",
       "La clarté du devis et la confiance"
     ];
+    const API = location.hostname === "127.0.0.1" || location.hostname === "localhost"
+      ? "http://127.0.0.1:3847"
+      : "https://garage-auto-hr.vercel.app";
+    let access = "";
+
     document.getElementById("gate").addEventListener("submit", async (event) => {
       event.preventDefault();
+      access = event.currentTarget.code.value;
+      await load();
+    });
+
+    async function load() {
       const note = document.getElementById("note");
       const list = document.getElementById("list");
+      const dash = document.getElementById("dash");
       note.textContent = "Lecture…";
       list.innerHTML = "";
-      const response = await fetch("https://garage-auto-hr.vercel.app/api/avis/voir", {
+      dash.innerHTML = "";
+      const response = await fetch(API + "/api/avis/voir", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: event.currentTarget.code.value })
+        body: JSON.stringify({ code: access })
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) {
@@ -62,13 +86,68 @@
         return;
       }
       const avis = body.avis || [];
-      note.textContent = avis.length ? avis.length + " avis" : "Aucun avis pour le moment.";
-      list.innerHTML = avis.map((item) => {
-        const scores = QUESTIONS.map((question, index) => "<div>" + question + " · " + (item.scores[index] || "–") + "/5</div>").join("");
-        const when = new Date(item.createdAt).toLocaleString("fr-FR");
-        return "<article><p class='when'>" + when + "</p><h2>" + escapeHtml(item.name) + "</h2><div class='scores'>" + scores + "</div><p>" + escapeHtml(item.comment) + "</p></article>";
+      note.textContent = "";
+      dash.innerHTML = dashboard(avis);
+      list.innerHTML = avis.map(card).join("");
+      list.querySelectorAll("input[data-id]").forEach((box) => {
+        box.addEventListener("change", () => publish(box));
+      });
+    }
+
+    function dashboard(avis) {
+      const people = avis.length;
+      const charts = QUESTIONS.map((question, index) => {
+        const counts = [0, 0, 0, 0, 0];
+        let sum = 0;
+        let answered = 0;
+        avis.forEach((item) => {
+          const score = Number(item.scores && item.scores[index]);
+          if (score >= 1 && score <= 5) {
+            counts[score - 1] += 1;
+            sum += score;
+            answered += 1;
+          }
+        });
+        const max = Math.max(1, ...counts);
+        const average = answered ? (sum / answered).toFixed(1).replace(".", ",") : "–";
+        const bars = counts.map((count, scoreIndex) => {
+          const width = Math.round((count / max) * 100);
+          return "<div class='bar'><span>" + (scoreIndex + 1) + "</span><i><b style='width:" + width + "%'></b></i><span>" + count + "</span></div>";
+        }).join("");
+        return "<section class='chart'><h2>" + question + "</h2><p class='avg'>Moyenne " + average + " / 5</p>" + bars + "</section>";
       }).join("");
-    });
+      return "<section class='dash'><p class='count'><strong>" + people + "</strong>" + (people > 1 ? " personnes ont donné leur avis" : " personne a donné son avis") + "</p><div class='charts'>" + charts + "</div></section>";
+    }
+
+    function card(item) {
+      const scores = QUESTIONS.map((question, index) => "<div>" + question + " · " + (item.scores[index] || "–") + "/5</div>").join("");
+      const when = new Date(item.createdAt).toLocaleString("fr-FR");
+      const who = item.name ? escapeHtml(item.name) : "Nom non indiqué";
+      const text = item.comment ? "<p>" + escapeHtml(item.comment) + "</p>" : "<p class='when'>Pas de témoignage.</p>";
+      const pick = item.comment
+        ? "<label class='pick'><input type='checkbox' data-id='" + escapeHtml(item.id) + "'" + (item.published ? " checked" : "") + "> Afficher ce témoignage sur le site</label>"
+        : "";
+      return "<article><p class='when'>" + when + "</p><h2>" + who + "</h2><div class='scores'>" + scores + "</div>" + text + pick + "</article>";
+    }
+
+    async function publish(box) {
+      const note = document.getElementById("note");
+      box.disabled = true;
+      const response = await fetch(API + "/api/avis/publier", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: access, id: box.dataset.id, published: box.checked })
+      });
+      const body = await response.json().catch(() => ({}));
+      box.disabled = false;
+      if (!response.ok) {
+        box.checked = !box.checked;
+        note.textContent = body.error || "Publication impossible.";
+        return;
+      }
+      note.textContent = box.checked ? "Témoignage affiché sur le site." : "Témoignage retiré du site.";
+    }
+
     function escapeHtml(value) {
       return String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
     }

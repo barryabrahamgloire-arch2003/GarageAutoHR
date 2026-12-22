@@ -9,8 +9,14 @@ export function proxy(request: NextRequest) {
     return NextResponse.next();
   }
   if (
-    (pathname === "/api/demandes" || pathname === "/api/avis" || pathname === "/api/avis/voir") &&
+    (pathname === "/api/demandes" || pathname === "/api/avis" || pathname === "/api/avis/voir" || pathname === "/api/avis/publier") &&
     (request.method === "POST" || request.method === "OPTIONS")
+  ) {
+    return NextResponse.next();
+  }
+  if (
+    pathname === "/api/avis/public" &&
+    (request.method === "GET" || request.method === "OPTIONS")
   ) {
     return NextResponse.next();
   }
