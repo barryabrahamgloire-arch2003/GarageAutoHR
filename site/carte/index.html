@@ -199,7 +199,7 @@
     </header>
 
     <section class="actions" aria-label="Actions principales">
-      <a class="btn btn--primary" id="saveContact" href="/carte/Nfamara-Keita-Garage-Auto-HR.vcf" download="Nfamara-Keita-Garage-Auto-HR.vcf">
+      <a class="btn btn--primary" id="saveContact" href="/carte/Nfamara-Keita-Garage-Auto-HR.vcf">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
         Enregistrer le contact
       </a>
@@ -210,6 +210,10 @@
     </section>
 
     <nav class="links" aria-label="Accès rapides">
+      <a href="tel:+224614018821">
+        <span>Appeler directement<small>+224 614 01 88 21</small></span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+      </a>
       <a href="mailto:contact@garageautohrco.com">
         <span>Envoyer un email<small>contact@garageautohrco.com</small></span>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="22,6 12,13 2,6"/></svg>
@@ -230,8 +234,47 @@
     (function () {
       var link = document.getElementById("saveContact");
       if (!link) return;
-      var isiOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-      if (isiOS) link.removeAttribute("download");
+
+      var ua = navigator.userAgent || "";
+      var isiOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      var isAndroid = /Android/i.test(ua);
+      var vcardHref = "/carte/Nfamara-Keita-Garage-Auto-HR.vcf";
+      var callHref = "tel:+224614018821";
+
+      function androidContactIntent() {
+        var extras = [
+          ["name", "N'famara KEITA"],
+          ["phone", "+224 614 01 88 21"],
+          ["secondary_phone", "+224 611 17 11 76"],
+          ["tertiary_phone", "+224 610 73 39 70"],
+          ["email", "contact@garageautohrco.com"],
+          ["secondary_email", "nfamk1@gmail.com"],
+          ["company", "Garage Auto HR Conakry"],
+          ["job_title", "Directeur Général"],
+          ["postal", "Kipé, à côté de Métal Guinée, Conakry, Rép. de Guinée"]
+        ];
+        var intent = "intent:#Intent;action=android.intent.action.INSERT;type=vnd.android.cursor.dir/contact";
+        for (var i = 0; i < extras.length; i++) {
+          intent += ";S." + extras[i][0] + "=" + encodeURIComponent(extras[i][1]);
+        }
+        return intent + ";end";
+      }
+
+      function applySaveHref() {
+        link.removeAttribute("download");
+        if (isAndroid) {
+          link.setAttribute("href", androidContactIntent());
+          return;
+        }
+        if (isiOS) {
+          link.setAttribute("href", vcardHref);
+          return;
+        }
+        link.setAttribute("href", callHref);
+      }
+
+      applySaveHref();
+      link.addEventListener("click", applySaveHref);
     })();
   </script>
 </body>
